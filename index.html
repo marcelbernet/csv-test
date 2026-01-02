@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="ca">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Test - Cartes Sense Vergonya</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Helvetica+Neue:wght@700&display=swap');
+
+        /* --- LAYOUT GLOBAL RÍGID --- */
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #d0d0d0;
+            font-family: 'Helvetica Neue', Arial, sans-serif;
+            height: 100vh;
+            width: 100vw;
+            display: flex;
+            flex-direction: column;
+            /* Columna vertical */
+            overflow: hidden;
+            /* PROHIBIT SCROLL EN TOTA L'APP */
+        }
+
+        /* --- 1. CAPÇALERA (Fixa dalt) --- */
+        header {
+            height: 40px;
+            flex-shrink: 0;
+            /* No s'encongeix mai */
+            background: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 10px;
+            font-size: 10px;
+            font-weight: bold;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+            z-index: 10;
+        }
+
+        .stats {
+            display: flex;
+            gap: 8px;
+            color: #555;
+            text-transform: uppercase;
+        }
+
+        .header-btn {
+            background: #333;
+            color: white;
+            border: none;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 9px;
+            cursor: pointer;
+            text-transform: uppercase;
+        }
+
+        .btn-danger {
+            background: #d9534f;
+        }
+
+        /* --- 2. ZONA DE JOC (S'estira al mig) --- */
+        #game-area {
+            flex-grow: 1;
+            /* Ocupa tot l'espai disponible entre header i footer */
+            display: flex;
+            flex-direction: column;
+            padding: 10px;
+            gap: 10px;
+            overflow: hidden;
+            /* Si alguna cosa surt, la tallem (el text resizer ho evitarà) */
+        }
+
+        /* CARTA NEGRA: Ocupa el 28% de l'espai de joc disponible */
+        #question-container {
+            flex: 28;
+            width: 100%;
+            min-height: 0;
+            /* Permet que flexbox redueixi el contingut si cal */
+        }
+
+        /* GRAELLA RESPOSTES: Ocupa el 72% de l'espai de joc disponible */
+        #answers-grid {
+            flex: 72;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            /* 2 Columnes */
+            grid-template-rows: 1fr 1fr 1fr;
+            /* 3 Files exactes */
+            gap: 8px;
+            min-height: 0;
+        }
+
+        /* --- 3. PEU DE PÀGINA (Fix abaix) --- */
+        footer {
+            height: 70px;
+            /* Alçada fixa pel botó */
+            flex-shrink: 0;
+            padding: 0 10px 10px 10px;
+            /* Padding perquè no toqui la vora */
+            background-color: #d0d0d0;
+            /* El mateix fons per integrar-ho */
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .btn-big {
+            width: 100%;
+            height: 100%;
+            background: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 18px;
+            font-weight: 800;
+            text-transform: uppercase;
+            box-shadow: 0 4px 0px #2E7D32;
+            /* Efecte 3D sòlid */
+            transition: transform 0.1s, box-shadow 0.1s;
+        }
+
+        .btn-big:active {
+            transform: translateY(4px);
+            box-shadow: 0 0 0 #2E7D32;
+        }
+
+        /* --- ESTIL DE LES CARTES --- */
+        .card {
+            width: 100%;
+            height: 100%;
+            border-radius: 8px;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            text-align: left;
+            position: relative;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+            cursor: pointer;
+            border: 1px solid #ccc;
+            overflow: hidden;
+            /* El text no pot sortir mai */
+        }
+
+        .card.black {
+            background: black;
+            color: white;
+            border-color: #333;
+        }
+
+        .card.white {
+            background: white;
+            color: black;
+        }
+
+        /* Contenidor del text per centrar-lo verticalment si és curt */
+        .card-content {
+            flex-grow: 1;
+            display: flex;
+            align-items: center;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+        }
+
+        /* El text en si */
+        .card-text {
+            font-weight: 700;
+            text-transform: uppercase;
+            line-height: 1.1;
+            width: 100%;
+            word-wrap: break-word;
+        }
+
+        .card-edition {
+            position: absolute;
+            bottom: 4px;
+            left: 6px;
+            font-size: 8px;
+            opacity: 0.5;
+            text-transform: uppercase;
+            font-weight: bold;
+        }
+
+        /* --- ESTAT BANNED --- */
+        .card.banned {
+            background-color: #ffe6e6 !important;
+            border: 3px solid red !important;
+        }
+
+        .card.black.banned {
+            background-color: #300 !important;
+        }
+
+        .banned-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: rgba(255, 255, 255, 0.85);
+            display: none;
+            z-index: 5;
+        }
+
+        .banned-text {
+            color: red;
+            font-size: 16px;
+            font-weight: 900;
+            border: 3px solid red;
+            padding: 5px 10px;
+            transform: rotate(-10deg);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .card.banned .banned-overlay {
+            display: flex;
+        }
+
+
+        /* --- PANTALLA DE CÀRREGA (MENU) --- */
+        #screen-menu {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #e0e0e0;
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .menu-box {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+            width: 100%;
+            max-width: 320px;
+            text-align: center;
+        }
+
+        .btn-edition {
+            display: block;
+            width: 100%;
+            padding: 15px;
+            margin-top: 10px;
+            background: #222;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: bold;
+            text-transform: uppercase;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.2);
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="screen-menu">
+        <div class="menu-box">
+            <h1 style="margin:0 0 10px 0;">🃏 TESTEIG</h1>
+            <p style="font-size:12px; color:#666; margin-top:0;">Cartes Sense Vergonya</p>
+            <hr style="border:0; border-top:1px solid #eee; margin:15px 0;">
+
+            <div id="loading-status" style="font-size:12px; color:#888;">Cercant input.txt...</div>
+            <div id="edition-list" style="display:none;"></div>
+
+            <div id="manual-upload" style="display:none; margin-top:15px;">
+                <p style="font-size:11px; color:red; margin-bottom:5px;">⚠️ Mode local detectat.</p>
+                <label for="fileInput"
+                    style="display:inline-block; padding:12px; background:#ddd; border-radius:5px; font-size:12px; font-weight:bold; cursor:pointer;">
+                    📂 Carregar input.txt manualment
+                </label>
+                <input type="file" id="fileInput" accept=".txt" style="display:none;">
+            </div>
+        </div>
+    </div>
+
+    <header>
+        <div class="stats">
+            <span id="stat-q">P: --</span>
+            <span id="stat-a">R: --</span>
+            <span id="stat-b" style="color:#d9534f; font-weight:900;">BANS: 0</span>
+        </div>
+        <div style="display:flex; gap:5px;">
+            <button class="header-btn" onclick="downloadBans()">💾 Baixar</button>
+            <button class="header-btn btn-danger" onclick="location.reload()">Sortir</button>
+        </div>
+    </header>
+
+    <div id="game-area">
+        <div id="question-container"></div>
+        <div id="answers-grid"></div>
+    </div>
+
+    <footer>
+        <button class="btn-big" onclick="nextRound()">🔄 SEGÜENT RONDA</button>
+    </footer>
+
+    <script>
+        let rawData = {};
+        let currentEdition = "";
+        let bannedCards = new Set();
+        let gameState = { qDeck: [], aDeck: [], qIndex: 0, aIndex: 0 };
+
+        window.onload = function () {
+            fetch('input.txt')
+                .then(r => {
+                    if (!r.ok) throw new Error("404");
+                    return r.text();
+                })
+                .then(text => {
+                    document.getElementById('loading-status').innerText = "Fitxer carregat!";
+                    parseText(text);
+                })
+                .catch(err => {
+                    document.getElementById('loading-status').style.display = 'none';
+                    document.getElementById('manual-upload').style.display = 'block';
+                });
+        };
+
+        document.getElementById('fileInput').addEventListener('change', function (e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => parseText(e.target.result);
+            reader.readAsText(file);
+        });
+
+        function parseText(text) {
+            const lines = text.split('\n');
+            rawData = {};
+            let currentType = null;
+            let currentEditionName = null;
+
+            lines.forEach(line => {
+                line = line.trim();
+                if (!line) return;
+                if (line.startsWith('PREGUNTES') || line.startsWith('RESPOSTES')) {
+                    const parts = line.split(' ');
+                    currentType = parts[0];
+                    currentEditionName = parts.slice(1).join(' ') || "General";
+                    if (!rawData[currentEditionName]) rawData[currentEditionName] = { q: [], a: [] };
+                } else if (currentEditionName) {
+                    if (currentType === 'PREGUNTES') rawData[currentEditionName].q.push(line);
+                    else rawData[currentEditionName].a.push(line);
+                }
+            });
+            showEditions();
+        }
+
+        function showEditions() {
+            const list = document.getElementById('edition-list');
+            list.innerHTML = '';
+            const editions = Object.keys(rawData);
+            if (editions.length === 0) return alert("Format incorrecte!");
+
+            editions.forEach(ed => {
+                const btn = document.createElement('button');
+                btn.className = 'btn-edition';
+                btn.innerText = ed;
+                btn.onclick = () => startGame(ed);
+                list.appendChild(btn);
+            });
+
+            document.getElementById('manual-upload').style.display = 'none';
+            document.getElementById('loading-status').style.display = 'none';
+            list.style.display = 'block';
+        }
+
+        function shuffle(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        function startGame(edition) {
+            currentEdition = edition;
+            gameState.qDeck = shuffle([...Array(rawData[edition].q.length).keys()]);
+            gameState.aDeck = shuffle([...Array(rawData[edition].a.length).keys()]);
+            gameState.qIndex = 0;
+            gameState.aIndex = 0;
+            document.getElementById('screen-menu').style.display = 'none';
+            nextRound();
+        }
+
+        function nextRound() {
+            const data = rawData[currentEdition];
+
+            if (gameState.qIndex >= gameState.qDeck.length) {
+                gameState.qDeck = shuffle(gameState.qDeck);
+                gameState.qIndex = 0;
+            }
+            const qText = data.q[gameState.qDeck[gameState.qIndex]];
+            gameState.qIndex++;
+
+            const answers = [];
+            for (let i = 0; i < 6; i++) {
+                if (gameState.aIndex >= gameState.aDeck.length) {
+                    gameState.aDeck = shuffle(gameState.aDeck);
+                    gameState.aIndex = 0;
+                }
+                answers.push(data.a[gameState.aDeck[gameState.aIndex]]);
+                gameState.aIndex++;
+            }
+
+            renderCard('question-container', qText, 'black');
+
+            const grid = document.getElementById('answers-grid');
+            grid.innerHTML = '';
+            answers.forEach(txt => renderCard('answers-grid', txt, 'white'));
+
+            updateStats();
+        }
+
+        function renderCard(targetId, text, type) {
+            const container = document.getElementById(targetId);
+            const card = document.createElement('div');
+            card.className = `card ${type}`;
+            if (bannedCards.has(text)) card.classList.add('banned');
+
+            const content = document.createElement('div');
+            content.className = 'card-content';
+
+            const textSpan = document.createElement('span');
+            textSpan.className = 'card-text';
+            textSpan.innerText = text;
+
+            content.appendChild(textSpan);
+
+            const badge = document.createElement('div');
+            badge.className = 'card-edition';
+            badge.innerText = currentEdition;
+
+            const overlay = document.createElement('div');
+            overlay.className = 'banned-overlay';
+            overlay.innerHTML = '<div class="banned-text">ELIMINAR</div>';
+
+            card.appendChild(content);
+            card.appendChild(badge);
+            card.appendChild(overlay);
+
+            card.onclick = () => {
+                if (bannedCards.has(text)) {
+                    bannedCards.delete(text);
+                    card.classList.remove('banned');
+                } else {
+                    bannedCards.add(text);
+                    card.classList.add('banned');
+                }
+                updateStats();
+            };
+
+            if (targetId === 'question-container') container.innerHTML = '';
+            container.appendChild(card);
+
+            // Ajustem text immediatament
+            adjustTextSize(textSpan, card);
+        }
+
+        function adjustTextSize(element, container) {
+            // Mida inicial segons tipus
+            let size = container.classList.contains('black') ? 22 : 16;
+            const minSize = 9;
+
+            element.style.fontSize = size + 'px';
+
+            // L'altura disponible és l'altura del contenidor 'card-content' (que hereta del pare fix)
+            // Restem una mica de padding de seguretat
+            const parentHeight = container.clientHeight - 20;
+
+            // Bucle agressiu: Mentre el text sigui més alt que el contenidor, redueix
+            while (element.scrollHeight > parentHeight && size > minSize) {
+                size -= 0.5;
+                element.style.fontSize = size + 'px';
+            }
+        }
+
+        function updateStats() {
+            const qTot = gameState.qDeck.length;
+            const qLeft = qTot - gameState.qIndex;
+            const aTot = gameState.aDeck.length;
+            const aLeft = aTot - gameState.aIndex;
+
+            document.getElementById('stat-q').innerText = `P: ${qLeft}/${qTot}`;
+            document.getElementById('stat-a').innerText = `R: ${aLeft}/${aTot}`;
+            document.getElementById('stat-b').innerText = `BANS: ${bannedCards.size}`;
+        }
+
+        function downloadBans() {
+            if (bannedCards.size === 0) return alert("No hi ha bans.");
+            let c = "--- BANS ---\n";
+            bannedCards.forEach(t => c += `[X] ${t}\n`);
+            const b = new Blob([c], { type: 'text/plain' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(b);
+            a.download = 'bans.txt';
+            a.click();
+        }
+    </script>
+</body>
+
+</html>
