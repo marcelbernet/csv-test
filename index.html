@@ -3,36 +3,44 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport"
+        content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>Test - Cartes Sense Vergonya</title>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Helvetica+Neue:wght@700&display=swap');
 
-        /* --- LAYOUT GLOBAL RÍGID --- */
+        /* --- LAYOUT GLOBAL RÍGID I SEGUR --- */
         * {
             box-sizing: border-box;
             -webkit-tap-highlight-color: transparent;
         }
+
+        html {
+            height: -webkit-fill-available;
+        }
+
+        /* Fix per iOS antic */
 
         body {
             margin: 0;
             padding: 0;
             background-color: #d0d0d0;
             font-family: 'Helvetica Neue', Arial, sans-serif;
+
+            /* LA CLAU: 100dvh s'adapta a l'espai REAL visible (sense barres de navegador) */
             height: 100vh;
+            height: 100dvh;
+
             width: 100vw;
             display: flex;
             flex-direction: column;
-            /* Columna vertical */
             overflow: hidden;
-            /* PROHIBIT SCROLL EN TOTA L'APP */
         }
 
-        /* --- 1. CAPÇALERA (Fixa dalt) --- */
+        /* --- 1. CAPÇALERA --- */
         header {
             height: 40px;
             flex-shrink: 0;
-            /* No s'encongeix mai */
             background: #fff;
             display: flex;
             align-items: center;
@@ -66,55 +74,59 @@
             background: #d9534f;
         }
 
-        /* --- 2. ZONA DE JOC (S'estira al mig) --- */
+        /* --- 2. ZONA DE JOC --- */
         #game-area {
             flex-grow: 1;
-            /* Ocupa tot l'espai disponible entre header i footer */
+            /* Ocupa tot l'espai restant */
             display: flex;
             flex-direction: column;
-            padding: 10px;
-            gap: 10px;
+            padding: 8px;
+            gap: 8px;
             overflow: hidden;
-            /* Si alguna cosa surt, la tallem (el text resizer ho evitarà) */
+            min-height: 0;
+            /* Important per flexbox */
         }
 
-        /* CARTA NEGRA: Ocupa el 28% de l'espai de joc disponible */
+        /* CARTA NEGRA: 28% de l'espai de joc */
         #question-container {
             flex: 28;
             width: 100%;
             min-height: 0;
-            /* Permet que flexbox redueixi el contingut si cal */
         }
 
-        /* GRAELLA RESPOSTES: Ocupa el 72% de l'espai de joc disponible */
+        /* GRAELLA RESPOSTES: 72% de l'espai */
         #answers-grid {
             flex: 72;
             display: grid;
             grid-template-columns: 1fr 1fr;
-            /* 2 Columnes */
             grid-template-rows: 1fr 1fr 1fr;
-            /* 3 Files exactes */
-            gap: 8px;
+            gap: 6px;
             min-height: 0;
         }
 
-        /* --- 3. PEU DE PÀGINA (Fix abaix) --- */
+        /* --- 3. PEU DE PÀGINA (SEGURETAT EXTRA) --- */
         footer {
-            height: 70px;
-            /* Alçada fixa pel botó */
             flex-shrink: 0;
-            padding: 0 10px 10px 10px;
-            /* Padding perquè no toqui la vora */
             background-color: #d0d0d0;
-            /* El mateix fons per integrar-ho */
             display: flex;
             align-items: center;
             justify-content: center;
+
+            /* Altura base + espai segur */
+            padding: 5px 10px 10px 10px;
+
+            /* Aquesta línia assegura que si el mòbil té barra de gestos, hi hagi marge */
+            padding-bottom: calc(10px + env(safe-area-inset-bottom));
+
+            height: auto;
+            min-height: 70px;
+            /* Mínim per tocar bé */
         }
 
         .btn-big {
             width: 100%;
-            height: 100%;
+            height: 50px;
+            /* Altura fixa del botó, no del footer */
             background: #4CAF50;
             color: white;
             border: none;
@@ -123,7 +135,6 @@
             font-weight: 800;
             text-transform: uppercase;
             box-shadow: 0 4px 0px #2E7D32;
-            /* Efecte 3D sòlid */
             transition: transform 0.1s, box-shadow 0.1s;
         }
 
@@ -136,8 +147,9 @@
         .card {
             width: 100%;
             height: 100%;
-            border-radius: 8px;
-            padding: 10px;
+            border-radius: 6px;
+            padding: 8px;
+            /* Menys padding per guanyar espai */
             display: flex;
             flex-direction: column;
             text-align: left;
@@ -146,7 +158,7 @@
             cursor: pointer;
             border: 1px solid #ccc;
             overflow: hidden;
-            /* El text no pot sortir mai */
+            background: white;
         }
 
         .card.black {
@@ -155,12 +167,6 @@
             border-color: #333;
         }
 
-        .card.white {
-            background: white;
-            color: black;
-        }
-
-        /* Contenidor del text per centrar-lo verticalment si és curt */
         .card-content {
             flex-grow: 1;
             display: flex;
@@ -170,7 +176,6 @@
             overflow: hidden;
         }
 
-        /* El text en si */
         .card-text {
             font-weight: 700;
             text-transform: uppercase;
@@ -181,9 +186,9 @@
 
         .card-edition {
             position: absolute;
-            bottom: 4px;
-            left: 6px;
-            font-size: 8px;
+            bottom: 3px;
+            left: 5px;
+            font-size: 7px;
             opacity: 0.5;
             text-transform: uppercase;
             font-weight: bold;
@@ -228,8 +233,7 @@
             display: flex;
         }
 
-
-        /* --- PANTALLA DE CÀRREGA (MENU) --- */
+        /* --- MENÚ --- */
         #screen-menu {
             position: fixed;
             top: 0;
@@ -279,10 +283,8 @@
             <h1 style="margin:0 0 10px 0;">🃏 TESTEIG</h1>
             <p style="font-size:12px; color:#666; margin-top:0;">Cartes Sense Vergonya</p>
             <hr style="border:0; border-top:1px solid #eee; margin:15px 0;">
-
             <div id="loading-status" style="font-size:12px; color:#888;">Cercant input.txt...</div>
             <div id="edition-list" style="display:none;"></div>
-
             <div id="manual-upload" style="display:none; margin-top:15px;">
                 <p style="font-size:11px; color:red; margin-bottom:5px;">⚠️ Mode local detectat.</p>
                 <label for="fileInput"
@@ -322,19 +324,16 @@
         let gameState = { qDeck: [], aDeck: [], qIndex: 0, aIndex: 0 };
 
         window.onload = function () {
-            fetch('input.txt')
-                .then(r => {
-                    if (!r.ok) throw new Error("404");
-                    return r.text();
-                })
-                .then(text => {
-                    document.getElementById('loading-status').innerText = "Fitxer carregat!";
-                    parseText(text);
-                })
-                .catch(err => {
-                    document.getElementById('loading-status').style.display = 'none';
-                    document.getElementById('manual-upload').style.display = 'block';
-                });
+            fetch('input.txt').then(r => {
+                if (!r.ok) throw new Error("404");
+                return r.text();
+            }).then(text => {
+                document.getElementById('loading-status').innerText = "Fitxer carregat!";
+                parseText(text);
+            }).catch(err => {
+                document.getElementById('loading-status').style.display = 'none';
+                document.getElementById('manual-upload').style.display = 'block';
+            });
         };
 
         document.getElementById('fileInput').addEventListener('change', function (e) {
@@ -380,7 +379,6 @@
                 btn.onclick = () => startGame(ed);
                 list.appendChild(btn);
             });
-
             document.getElementById('manual-upload').style.display = 'none';
             document.getElementById('loading-status').style.display = 'none';
             list.style.display = 'block';
@@ -406,7 +404,6 @@
 
         function nextRound() {
             const data = rawData[currentEdition];
-
             if (gameState.qIndex >= gameState.qDeck.length) {
                 gameState.qDeck = shuffle(gameState.qDeck);
                 gameState.qIndex = 0;
@@ -425,11 +422,9 @@
             }
 
             renderCard('question-container', qText, 'black');
-
             const grid = document.getElementById('answers-grid');
             grid.innerHTML = '';
             answers.forEach(txt => renderCard('answers-grid', txt, 'white'));
-
             updateStats();
         }
 
@@ -441,11 +436,9 @@
 
             const content = document.createElement('div');
             content.className = 'card-content';
-
             const textSpan = document.createElement('span');
             textSpan.className = 'card-text';
             textSpan.innerText = text;
-
             content.appendChild(textSpan);
 
             const badge = document.createElement('div');
@@ -473,23 +466,17 @@
 
             if (targetId === 'question-container') container.innerHTML = '';
             container.appendChild(card);
-
-            // Ajustem text immediatament
             adjustTextSize(textSpan, card);
         }
 
         function adjustTextSize(element, container) {
-            // Mida inicial segons tipus
             let size = container.classList.contains('black') ? 22 : 16;
             const minSize = 9;
-
             element.style.fontSize = size + 'px';
 
-            // L'altura disponible és l'altura del contenidor 'card-content' (que hereta del pare fix)
-            // Restem una mica de padding de seguretat
-            const parentHeight = container.clientHeight - 20;
+            // Càlcul més precís descomptant padding del pare
+            const parentHeight = container.clientHeight - 16;
 
-            // Bucle agressiu: Mentre el text sigui més alt que el contenidor, redueix
             while (element.scrollHeight > parentHeight && size > minSize) {
                 size -= 0.5;
                 element.style.fontSize = size + 'px';
@@ -501,7 +488,6 @@
             const qLeft = qTot - gameState.qIndex;
             const aTot = gameState.aDeck.length;
             const aLeft = aTot - gameState.aIndex;
-
             document.getElementById('stat-q').innerText = `P: ${qLeft}/${qTot}`;
             document.getElementById('stat-a').innerText = `R: ${aLeft}/${aTot}`;
             document.getElementById('stat-b').innerText = `BANS: ${bannedCards.size}`;
